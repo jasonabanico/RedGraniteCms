@@ -1,0 +1,20 @@
+# Local PostgreSQL for development and for the Search integration tests.
+# Start:  docker compose up -d
+# Test:   PGTEST_CONNECTION="Host=localhost;Port=5433;Database=search_test;Username=postgres;Password=postgres" dotnet test
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  postgres-test:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+volumes:
+  pgdata:

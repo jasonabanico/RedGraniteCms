@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-	  <PackageReference Include="HotChocolate" Version="13.9.14" />
-	  <PackageReference Include="HotChocolate.AspNetCore" Version="13.9.14" />
-	  <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="13.9.14" />
+	  <PackageReference Include="HotChocolate" Version="13.9.16" />
+	  <PackageReference Include="HotChocolate.AspNetCore" Version="13.9.16" />
+	  <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="13.9.16" />
 	  <PackageReference Include="FluentValidation" Version="11.11.0" />
-	  <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.1" />
+	  <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
   </ItemGroup>
 
   <ItemGroup>

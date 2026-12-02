@@ -1,4 +1,4 @@
-/* RedGraniteCms — minimal site styles */
+/* RedGraniteSite — minimal site styles */
 *, *::before, *::after { box-sizing: border-box; }
 
 html { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #222; }

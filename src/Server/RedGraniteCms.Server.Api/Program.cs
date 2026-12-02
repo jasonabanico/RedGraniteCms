@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using RedGraniteCms.Ledger;
+using RedGraniteCms.Search;
 using RedGraniteCms.Server.Data;
 using RedGraniteCms.Server.GraphQl;
 using RedGraniteCms.Server.Services;
@@ -48,6 +50,18 @@ public class Program
         builder.Services.AddRepositories();
         builder.Services.AddServices();
         builder.Services.AddGraphQl();
+
+        // Ledger: append-only events and series. Register the Kinds this site accepts.
+        builder.Services.AddLedger<AppDbContext>(kinds =>
+        {
+            kinds.Register(new LedgerKindDefinition("audit") { RequireKey = true });
+        });
+
+        // Search: one index for every content type. Declare the filter attributes each content type exposes.
+        var siteKey = builder.Configuration["Site:Key"] ?? "default";
+        builder.Services.AddSearch<AppDbContext>(schemas =>
+            schemas.ForSite(siteKey).ForAnyType(t => t.Term(1, "tag", "Tag")));
+        builder.Services.AddItemSearch(siteKey);
 
         // CORS
         builder.Services.AddCors(options =>
@@ -114,6 +128,11 @@ public class Program
 
         try
         {
+            if (!dbContext.Database.GetMigrations().Any())
+                throw new InvalidOperationException(
+                    "The Data project has no migrations. Run: dotnet ef migrations add InitialCreate " +
+                    "--project RedGraniteCms.Server.Data --startup-project RedGraniteCms.Server.Api");
+
             await dbContext.Database.MigrateAsync();
             logger.LogInformation("Database migrations applied successfully");
         }

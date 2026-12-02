@@ -5,15 +5,17 @@ RedGraniteCms is a simple CMS implementation built on RedGranite, a full-stack b
 
 ## Features
 
-### Server-Side (.NET 9.0 / HotChocolate)
+### Server-Side (.NET 10 / HotChocolate)
 - **Clean Architecture** - Core → Data → Services → GraphQL → API layers
 - **Rich Domain Models** - Factory methods with encapsulated validation
 - **Repository Pattern** - Interface-based dependency injection
-- **Multi-Database Support** - SQLite (default) and PostgreSQL via config
+- **PostgreSQL only** - jsonb, text[] and full-text search need it. `docker compose up -d` starts one
+- **Ledger library** - append-only events and series (`docs/ledger-and-search.md`)
+- **Search library** - one derived `SearchDocuments` table with generic slots (`docs/ledger-and-search.md`)
 - **Structured Logging** - `ILogger<T>` throughout all layers
 - **Input Validation** - FluentValidation for GraphQL inputs
 - **Error Handling** - Custom exceptions with HotChocolate `IErrorFilter`
-- **Authorization** - Azure AD integration with `[Authorize]` attributes
+- **Authorization** - local JWT with ASP.NET Identity and `[Authorize]` attributes
 - **Unit Tests** - xUnit with FluentAssertions and Moq
 
 ### Client-Side (React 18 / Redux Toolkit / Apollo)
@@ -25,6 +27,19 @@ RedGraniteCms is a simple CMS implementation built on RedGranite, a full-stack b
 - **Loading States** - Spinner and error components
 - **Environment Config** - `.env` files for API endpoints
 - **Auth-Ready Apollo Client** - Link chain with token injection
+
+## First run
+
+The repo ships without migrations. Generate the first one, then start the Api:
+
+```bash
+docker compose up -d
+cd src
+dotnet restore && dotnet build && dotnet test
+dotnet ef migrations add InitialCreate --project RedGraniteCms.Server.Data --startup-project RedGraniteCms.Server.Api
+```
+
+The Search integration tests run when `PGTEST_CONNECTION` is set (database name must end in `_test`). See `PORTING.md` for the list of work still open.
 
 ## Quick Start
 
@@ -54,10 +69,9 @@ VITE_GRAPHQL_URL=http://localhost:5034/graphql
 
 ### Server
 Configure in `appsettings.json`:
-- `AzureAd` - Azure AD authentication settings
+- `Site:Key` - the site key used by Search
 - `Cors:AllowedOrigins` - Allowed CORS origins
-- `DatabaseProvider` - `Sqlite` (default) or `PostgreSQL`
-- `ConnectionStrings:DefaultConnection` - SQLite connection string
+- `ConnectionStrings:DefaultConnection` - PostgreSQL connection string
 - `ConnectionStrings:PostgreSQLConnection` - PostgreSQL connection string (when using PostgreSQL)
 
 ## Docs
@@ -75,7 +89,7 @@ src/
 │   │   ├── Exceptions/                 # Custom exception types
 │   │   ├── Interfaces/                 # Repository & service contracts
 │   │   └── Models/                     # Domain entities
-│   ├── RedGraniteCms.Server.Data/         # EF Core + SQLite/PostgreSQL
+│   ├── RedGraniteCms.Server.Data/         # EF Core + PostgreSQL
 │   ├── RedGraniteCms.Server.Services/     # Business logic layer
 │   ├── RedGraniteCms.Server.GraphQl/      # HotChocolate GraphQL
 │   │   ├── Errors/                     # Error filter

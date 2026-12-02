@@ -9,11 +9,13 @@ public class ItemService : IItemService
 {
     private readonly IItemRepository _repository;
     private readonly ILogger<ItemService> _logger;
+    private readonly IItemSearchSync? _search;
 
-    public ItemService(IItemRepository itemRepository, ILogger<ItemService> logger)
+    public ItemService(IItemRepository itemRepository, ILogger<ItemService> logger, IItemSearchSync? search = null)
     {
         _repository = itemRepository;
         _logger = logger;
+        _search = search;
     }
 
     public async Task<Item?> GetItemAsync(Guid? id = null, string? slug = null, ItemStatus? status = null, ItemVisibility? visibility = null)
@@ -53,6 +55,10 @@ public class ItemService : IItemService
         var result = await _repository.AddItemAsync(item);
 
         _logger.LogInformation("Successfully added item with ID: {ItemId}", result?.Id);
+
+        if (_search is not null && result is not null)
+            await _search.SyncAsync(result);
+
         return result;
     }
 
@@ -70,6 +76,10 @@ public class ItemService : IItemService
         var result = await _repository.UpdateItemAsync(id, item);
 
         _logger.LogInformation("Successfully updated item: {ItemId}", id);
+
+        if (_search is not null && result is not null)
+            await _search.SyncAsync(result);
+
         return result;
     }
 
@@ -87,5 +97,8 @@ public class ItemService : IItemService
         await _repository.DeleteItemAsync(id);
 
         _logger.LogInformation("Successfully deleted item: {ItemId}", id);
+
+        if (_search is not null)
+            await _search.RemoveAsync(id);
     }
 }

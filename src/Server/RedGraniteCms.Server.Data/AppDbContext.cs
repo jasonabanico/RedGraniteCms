@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using RedGraniteCms.Ledger;
+using RedGraniteCms.Search;
 using RedGraniteCms.Server.Core.Models;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -33,11 +34,13 @@ public class AppDbContext : IdentityDbContext
         var jsonOptions = new JsonSerializerOptions();
 
         item.Property(e => e.Metadata)
+            .HasColumnType("jsonb")
             .HasConversion(
                 v => v.ToJsonString(null),
                 v => JsonNode.Parse(v, null, default)!.AsObject());
 
         item.Property(e => e.Tags)
+            .HasColumnType("jsonb")
             .HasConversion(
                 v => JsonSerializer.Serialize(v.ToList(), jsonOptions),
                 v => (IReadOnlySet<string>)new HashSet<string>(
@@ -45,36 +48,13 @@ public class AppDbContext : IdentityDbContext
                     StringComparer.OrdinalIgnoreCase));
 
         item.Property(e => e.AncestorIds)
+            .HasColumnType("jsonb")
             .HasConversion(
                 v => JsonSerializer.Serialize(v, jsonOptions),
                 v => (IReadOnlyList<string>)(JsonSerializer.Deserialize<List<string>>(v, jsonOptions) ?? new List<string>()));
 
-        // SQLite does not support DateTimeOffset in ORDER BY.
-        // Convert to ISO 8601 strings which sort correctly as text.
-        if (Database.IsSqlite())
-        {
-            var dateTimeOffsetConverter = new ValueConverter<DateTimeOffset, string>(
-                v => v.ToString("O"),
-                v => DateTimeOffset.Parse(v));
-
-            var nullableDateTimeOffsetConverter = new ValueConverter<DateTimeOffset?, string?>(
-                v => v.HasValue ? v.Value.ToString("O") : null,
-                v => v != null ? DateTimeOffset.Parse(v) : null);
-
-            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-            {
-                foreach (var property in entityType.GetProperties())
-                {
-                    if (property.ClrType == typeof(DateTimeOffset))
-                    {
-                        property.SetValueConverter(dateTimeOffsetConverter);
-                    }
-                    else if (property.ClrType == typeof(DateTimeOffset?))
-                    {
-                        property.SetValueConverter(nullableDateTimeOffsetConverter);
-                    }
-                }
-            }
-        }
+        // Append-only events and the derived search index live beside Items.
+        modelBuilder.ConfigureLedger();
+        modelBuilder.ConfigureSearch();
     }
 }

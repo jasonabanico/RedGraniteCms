@@ -5,7 +5,7 @@
 - .NET SDK (version 9)
 - A code editor (e.g., Visual Studio Code)
 - Git
-- (Optional) [PostgreSQL](https://www.postgresql.org/download/) if using PostgreSQL instead of SQLite
+- [PostgreSQL](https://www.postgresql.org/download/) 16 or later, or Docker (`docker compose up -d`)
 
 ## Installation
 1. Clone the repository:
@@ -30,32 +30,15 @@
 
 ## Database Configuration
 
-The database provider is controlled by the `DatabaseProvider` setting in `appsettings.json`. Supported values: `Sqlite` (default), `PostgreSQL`.
+The base supports PostgreSQL only.
 
 Both the **Api** (`src/Server/RedGraniteCms.Server.Api/appsettings.json`) and **Web** (`src/Server/RedGraniteCms.Server.Web/appsettings.json`) projects have their own `appsettings.json`. Update the one for the project you are running. You can also override settings per environment in `appsettings.Development.json`.
 
-The database schema is created automatically on startup via `EnsureCreatedAsync()` — no manual migrations are required.
+The Api applies EF migrations on startup and refuses to start when none exist. Generate the first one:
 
-### SQLite (default)
-
-SQLite requires no external setup. The database file is created automatically in the project directory on first run.
-
-**Configuration** (`appsettings.json`):
-```json
-{
-    "DatabaseProvider": "Sqlite",
-    "ConnectionStrings": {
-        "DefaultConnection": "Data Source=RedGraniteCms.db"
-    }
-}
+```bash
+dotnet ef migrations add InitialCreate --project RedGraniteCms.Server.Data --startup-project RedGraniteCms.Server.Api
 ```
-
-| Setting | Description |
-|---------|-------------|
-| `DatabaseProvider` | Set to `Sqlite` (this is also the default if omitted) |
-| `ConnectionStrings:DefaultConnection` | Path to the SQLite database file. Relative to the project directory |
-
-The `.db` file is git-ignored. To reset the database, stop the app and delete `RedGraniteCms.db`.
 
 ### PostgreSQL
 
